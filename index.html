@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0f16">
+  <meta name="description" content="Market Desk – NQ és ES futures chart, rajzeszközök, indikátorok, ICT szintek és visszajátszás.">
+  <title>Market Desk V8 | NQ & ES</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js'"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell" id="top">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Market Desk kezdőlap">
+        <span class="brand-mark">MD</span>
+        <span><strong>MARKET DESK</strong><small>PERSONAL FUTURES TERMINAL · V8</small></span>
+      </a>
+      <div class="top-center"><span class="live-dot"></span><span>PIACFIGYELŐ</span><i></i><span>NQ · ES</span></div>
+      <div class="top-right"><span id="clock">--:--:--</span><span class="connection-pill" id="connectionPill"><b></b><span id="connectionText">Kapcsolódás</span></span></div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <section class="side-section">
+          <div class="section-title">FIGYELŐLISTA <span>02</span></div>
+          <button class="market-card active" data-market="NQ" type="button" aria-pressed="true"><span class="market-top"><b>NQ</b><em>CME</em></span><strong>NASDAQ 100</strong><small>E-mini Futures · NQ=F</small></button>
+          <button class="market-card" data-market="ES" type="button" aria-pressed="false"><span class="market-top"><b>ES</b><em>CME</em></span><strong>S&amp;P 500</strong><small>E-mini Futures · ES=F</small></button>
+        </section>
+
+        <section class="side-section">
+          <div class="section-title">IDŐSÍK</div>
+          <div class="quick-intervals" id="quickIntervals">
+            <button data-interval="1m">1m</button><button data-interval="5m" class="active">5m</button>
+            <button data-interval="15m">15m</button><button data-interval="30m">30m</button>
+            <button data-interval="1h">1H</button><button data-interval="4h">4H</button>
+            <button data-interval="1d">1D</button><button data-interval="1w">1W</button>
+          </div>
+        </section>
+
+        <section class="side-section">
+          <div class="section-title">CHARTTÍPUS</div>
+          <select id="chartType" class="dark-select" aria-label="Charttípus">
+            <option value="candles">Gyertyák</option><option value="bars">OHLC oszlop</option><option value="line">Vonal</option><option value="area">Terület</option>
+          </select>
+        </section>
+
+        <section class="side-section feature-section">
+          <button class="soma-button" id="somaButton" type="button" aria-expanded="false" aria-controls="somaPanel">
+            <span class="soma-star">✦</span><span><b>Soma szereti</b><small>ICT szintek automatikus jelölése</small></span><span class="chevron">⌄</span>
+          </button>
+          <div class="soma-panel" id="somaPanel" hidden>
+            <div class="panel-intro">Kapcsold be, mely szinteket keresse és rajzolja ki a charton.</div>
+            <label class="level-toggle"><input type="checkbox" data-level="asia"><span class="toggle-ui"></span><span><b>Asia High / Low</b><small>New York idő · 20:00–00:00</small></span><em>ASIA</em></label>
+            <label class="level-toggle"><input type="checkbox" data-level="london"><span class="toggle-ui"></span><span><b>London High / Low</b><small>New York idő · 02:00–05:00</small></span><em>LON</em></label>
+            <label class="level-toggle"><input type="checkbox" data-level="pdh"><span class="toggle-ui"></span><span><b>PDH</b><small>Previous Day High</small></span><em>PDH</em></label>
+            <label class="level-toggle"><input type="checkbox" data-level="pdl"><span class="toggle-ui"></span><span><b>PDL</b><small>Previous Day Low</small></span><em>PDL</em></label>
+            <label class="level-toggle"><input type="checkbox" data-level="nwog"><span class="toggle-ui"></span><span><b>NWOG</b><small>New Week Opening Gap + CE</small></span><em>NWOG</em></label>
+            <label class="level-toggle"><input type="checkbox" data-level="day"><span class="toggle-ui"></span><span><b>Daily candle High / Low</b><small>Aktuális futures nap</small></span><em>DAY</em></label>
+            <label class="level-toggle"><input type="checkbox" data-level="pwh"><span class="toggle-ui"></span><span><b>PWH</b><small>Previous Week High</small></span><em>PWH</em></label>
+            <label class="level-toggle"><input type="checkbox" data-level="pwl"><span class="toggle-ui"></span><span><b>PWL</b><small>Previous Week Low</small></span><em>PWL</em></label>
+            <div class="session-note">Az idősávok New York-i idő szerint értendők.</div>
+            <details class="session-settings"><summary>Session idők beállítása</summary>
+              <div class="time-settings">
+                <label>Asia kezdete <input type="time" id="asiaStart" value="20:00"></label><label>Asia vége <input type="time" id="asiaEnd" value="00:00"></label>
+                <label>London kezdete <input type="time" id="londonStart" value="02:00"></label><label>London vége <input type="time" id="londonEnd" value="05:00"></label>
+              </div><button id="saveSessionTimes" class="small-action" type="button">Idők mentése</button>
+            </details>
+          </div>
+        </section>
+
+        <section class="side-section">
+          <div class="section-title">MUNKATERÜLET</div>
+          <div class="stack-actions"><button id="saveWorkspace" class="side-action" type="button">Mentés / exportálás</button><button id="importWorkspaceBtn" class="side-action" type="button">Beállítások importálása</button><input id="importWorkspace" type="file" accept="application/json,.json" hidden></div>
+        </section>
+
+        <div class="sidebar-foot"><span class="info-mark">i</span><p><b>Saját elemzőrendszer</b><br>A szinteket a program a letöltött OHLC gyertyákból számítja.</p></div>
+      </aside>
+
+      <section class="main-content">
+        <div class="page-heading">
+          <div><div class="eyebrow">FUTURES WORKSPACE <span></span> CME</div><h1 id="pageTitle">Nasdaq 100 <small>Futures</small></h1><p id="pageSubtitle">E-mini Nasdaq-100 · Yahoo Finance Chart API</p></div>
+          <div class="heading-actions"><button class="subtle-button" id="refreshButton" type="button">↻ <span>Frissítés</span></button><button class="subtle-button" id="fitButton" type="button">Fit chart</button></div>
+        </div>
+
+        <section class="chart-card">
+          <div class="chart-header">
+            <div class="instrument"><span class="instrument-badge" id="instrumentBadge">NQ</span><div><b id="instrumentName">NASDAQ 100 E-mini Futures</b><small id="instrumentTicker">Yahoo: NQ=F · folyamatos kontraktus</small></div></div>
+            <div class="quote"><b id="lastPrice">—</b><span id="priceChange">Adatok betöltése…</span></div>
+          </div>
+          <div id="demoBanner" class="demo-banner" hidden>⚠ BEMUTATÓ ADAT – nem valós piaci árfolyam. A jelzések és visszatesztelés nem használhatók kereskedési döntéshez.</div>
+          <div class="chart-toolbar">
+            <div class="toolbar-left"><span class="toolbar-caption">IDŐSÍK</span><div class="intervals" id="mainIntervals">
+              <button data-interval="1m">1m</button><button data-interval="5m" class="active">5m</button><button data-interval="15m">15m</button><button data-interval="30m">30m</button><button data-interval="1h">1H</button><button data-interval="4h">4H</button><button data-interval="1d">1D</button><button data-interval="1w">1W</button>
+            </div></div>
+            <div class="toolbar-right"><button class="tool-button" id="ema20Button" type="button" aria-pressed="false">EMA 20</button><button class="tool-button" id="ema50Button" type="button" aria-pressed="false">EMA 50</button><button class="tool-button" id="vwapButton" type="button" aria-pressed="false">VWAP</button><button class="tool-button" id="bbButton" type="button" aria-pressed="false">BB</button><button class="tool-button" id="rsiButton" type="button" aria-pressed="false">RSI</button><button class="tool-button" id="macdButton" type="button" aria-pressed="false">MACD</button><button class="tool-button" id="atrButton" type="button" aria-pressed="false">ATR</button><button class="icon-tool" id="resetZoomButton" type="button" title="Nézet visszaállítása">⤢</button></div>
+          </div>
+          <div class="drawing-toolbar" id="drawingToolbar">
+            <span class="toolbar-caption">RAJZESZKÖZÖK</span>
+            <button class="draw-tool active" data-draw="cursor" type="button">↖ Kurzor</button>
+            <button class="draw-tool" data-draw="hline" type="button">━ Vízszintes</button>
+            <button class="draw-tool" data-draw="trend" type="button">╱ Trendvonal</button>
+            <button class="draw-tool" data-draw="ray" type="button">↗ Sugár</button>
+            <button class="draw-tool" data-draw="vline" type="button">┃ Függőleges</button>
+            <button class="draw-tool" data-draw="rect" type="button">▭ Téglalap</button>
+            <button class="draw-tool" data-draw="fib" type="button">FIB Fibonacci</button>
+            <button class="draw-tool" data-draw="channel" type="button">∥ Csatorna</button>
+            <button class="draw-tool" id="undoDrawing" type="button" title="Utolsó rajz visszavonása">↶</button>
+            <button class="draw-tool danger-tool" id="clearDrawings" type="button" title="Rajzok törlése">Törlés</button>
+          </div>
+          <div class="chart-wrap">
+            <div id="chart" class="chart"></div>
+            <canvas id="drawingCanvas" class="drawing-canvas" aria-label="Grafikon rajzréteg"></canvas>
+            <div class="chart-loading" id="chartLoading"><span class="spinner"></span><b>Árfolyamadatok betöltése</b><small>Kapcsolódás a helyi adatkapcsolathoz…</small></div>
+            <div class="chart-error" id="chartError" hidden></div>
+          </div>
+          <div class="chart-footer"><span><i class="footer-dot"></i><span id="chartStatus">Várakozás az adatokra</span></span><span id="dataTimestamp">Adatforrás: várakozás</span><span id="ohlcReadout">O H L C: —</span><span>Görgő: zoom · húzás: mozgatás</span></div>
+          <div class="range-toolbar"><span class="toolbar-caption">LÁTHATÓ TARTOMÁNY</span><button data-range="1d" type="button">1N</button><button data-range="5d" type="button">5N</button><button data-range="1m" type="button">1HÓ</button><button data-range="3m" type="button">3HÓ</button><button data-range="all" class="active" type="button">ÖSSZES</button><label class="log-toggle"><input id="logScale" type="checkbox"> Log skála</label></div>
+        </section>
+
+        <section class="replay-card">
+          <div class="section-heading"><div><span class="section-icon">⏮</span><b>BAR REPLAY</b><small>Korábbi gyertyák visszajátszása</small></div><div class="replay-state" id="replayState">Élő nézet</div></div>
+          <div class="replay-controls"><button id="replayToggle" class="primary-small" type="button">Replay mód</button><button id="replayStart" class="small-action" type="button" disabled>▶ Indítás</button><button id="replayPause" class="small-action" type="button" disabled>Ⅱ Szünet</button><button id="replayReset" class="small-action" type="button" disabled>↺ Vissza</button><label>Sebesség <select id="replaySpeed" class="dark-select compact"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select></label><span id="replayTime">—</span></div>
+          <input type="range" id="replaySlider" min="1" max="100" value="100" disabled>
+          <div class="replay-foot"><span id="replayPosition">Replay kikapcsolva</span><span>Csak a kiválasztott gyertyáig mutatja az adatokat.</span></div>
+        </section>
+
+        <div class="workspace-grid">
+          <section class="panel-card levels-card"><div class="section-heading"><div><span class="section-icon gold">✦</span><b>SOMA SZERETI</b><small>Felismerhető szintek</small></div><small class="count-pill" id="levelCount">0</small></div><div class="level-list" id="levelList"><div class="empty-levels">Kapcsolj be egy vagy több szintet a bal oldali panelen.</div></div></section>
+          <section class="panel-card indicators-card"><div class="section-heading"><div><span class="section-icon">∿</span><b>INDIKÁTOROK</b><small>Kapcsolók a chart felett</small></div></div><div class="indicator-status" id="indicatorStatus">Nincs külön indikátor bekapcsolva.</div><p>Elérhető: EMA 20/50, VWAP, Bollinger Bands, RSI 14, MACD 12/26/9 és ATR 14.</p></section>
+        </div>
+
+        <section class="panel-card alerts-card">
+          <div class="section-heading"><div><span class="section-icon">♧</span><b>RIASZTÁSOK</b><small>Ár- és indikátorfeltételek</small></div><button class="small-action" id="enableNotifications" type="button">Értesítések engedélyezése</button></div>
+          <form id="alertForm" class="alert-form">
+            <label>Feltétel<select id="alertType" class="dark-select"><option value="price_above">Ár áttöri felfelé</option><option value="price_below">Ár áttöri lefelé</option><option value="rsi_above">RSI 14 fölé kerül</option><option value="rsi_below">RSI 14 alá kerül</option><option value="ema_bull">EMA 20 keresztezi felfelé az EMA 50-et</option><option value="ema_bear">EMA 20 keresztezi lefelé az EMA 50-et</option><option value="level_touch">Ár eléri a kiválasztott Soma-szintet</option></select></label>
+            <label id="alertValueWrap">Érték <input id="alertValue" type="number" step="0.25" placeholder="pl. 21000"></label>
+            <label id="alertLevelWrap" hidden>Soma szint<select id="alertLevel" class="dark-select"><option value="pdh">PDH</option><option value="pdl">PDL</option><option value="asia">Asia High</option><option value="london">London High</option><option value="pwh">PWH</option><option value="pwl">PWL</option><option value="nwog">NWOG</option></select></label>
+            <button class="primary-small" type="submit">+ Riasztás hozzáadása</button>
+          </form>
+          <div class="alert-list" id="alertList"><div class="empty-levels">Még nincs beállított riasztás.</div></div>
+          <details class="telegram-settings"><summary>Telegram értesítés beállítása</summary><div class="telegram-form"><label>Bot token <input id="telegramToken" type="password" placeholder="123456:ABC…" autocomplete="off"></label><label>Chat ID <input id="telegramChatId" type="text" placeholder="pl. 123456789"></label><div class="telegram-actions"><button class="small-action" id="saveTelegram" type="button">Mentés ezen a gépen</button><button class="small-action" id="testTelegram" type="button">Tesztüzenet</button></div><small>A token csak a saját gépeden, a helyi Python szerver felé kerül elküldésre. Soha ne oszd meg másokkal.</small></div></details>
+        </section>
+
+        <section class="panel-card drawings-card"><div class="section-heading"><div><span class="section-icon">✎</span><b>MENTETT RAJZOK</b><small>Instrumentumonként mentve</small></div><span class="count-pill" id="drawingCount">0</span></div><div class="drawing-list" id="drawingList"><div class="empty-levels">Még nincs rajz a chartra.</div></div></section>
+
+        <div class="notice"><b>Adatforrás:</b> elsődlegesen Yahoo Finance futures-adatok. Ha a szolgáltató nem elérhető, a program külön jelölt bemutató adatot tölt be. A DEMÓ-adat nem valós árfolyam; kereskedéshez kizárólag ellenőrzött, valódi adatszolgáltatót használj. A CME valós idejű adatjogosultság nincs garantálva.</div>
+      </section>
+    </main>
+    <footer class="app-footer"><span>MARKET DESK V5</span><span>Chart: TradingView Lightweight Charts™</span><span>Csak elemzés · megbízásküldés nincs</span></footer>
+  </div>
+</body>
+</html>
